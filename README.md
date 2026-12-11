@@ -1,5 +1,7 @@
 # TraceDebt
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25081252.svg)](https://doi.org/10.5281/zenodo.25081252)
+
 Runtime-guided detection of architectural drift in evolving microservices.
 
 TraceDebt checks distributed traces (Jaeger JSON or OTLP JSON) against a small
@@ -7,8 +9,8 @@ YAML description of the architecture your team intended: layers, bounded
 contexts, datastore and event-topic ownership, and declared dependencies.
 It covers synchronous calls, datastore access and publish/subscribe messaging. It reports drift only
 after it has persisted for k of the last m observation windows, attaches an
-evidence trace ID to each finding, and summarizes the state as a drift-debt
-figure that a CI job can gate on.
+evidence trace ID to each finding, and reports severity and exposure
+indicators (for ranking, not cost estimates) that a CI job can gate on.
 
 It has been run on Online Boutique with that project's own OpenTelemetry
 instrumentation; see `case-study/`. A four-minute captioned terminal demonstration
@@ -211,7 +213,15 @@ in mind that persistence counts files.
 
 ## Citing
 
-See `CITATION.cff`. Each tagged release is archived on Zenodo.
+If you use TraceDebt, please cite the tool demonstration paper:
+
+> Rajesh Balaji. *TraceDebt: Runtime-Guided Detection of Architectural Drift in
+> Evolving Microservices.* IEEE International Conference on Software Analysis,
+> Evolution and Reengineering (SANER 2027), Tool Demo Track.
+
+The software itself, release v0.3.0, is archived on Zenodo:
+[doi:10.5281/zenodo.25081252](https://doi.org/10.5281/zenodo.25081252).
+`CITATION.cff` holds the same information in machine-readable form.
 
 ## Reproducing the paper
 
