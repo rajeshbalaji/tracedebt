@@ -52,6 +52,8 @@ def check(g: WindowGraph, spec: Spec, min_traces: int = 1) -> List[Candidate]:
                 out.append(_c(spec, "UNKNOWN_SERVICE", ("UNKNOWN_SERVICE", n, a, b), (e,)))
         if not (spec.is_known(a) and spec.is_known(b)):
             continue
+        if e in spec.tolerated:
+            continue                      # accepted for now; reported separately
         declared = e in spec.declared
         if a.startswith(TOPIC_PREFIX) or b.startswith(TOPIC_PREFIX):
             out.extend(_messaging(spec, e, declared))
@@ -106,7 +108,8 @@ def _cycles(edges: Set[Edge], spec: Spec) -> List[Candidate]:
         members = set(comp)
         in_cycle = tuple(sorted((a, b) for a, b in edges if a in members and b in members))
         # the edges that are not in the spec are the ones that closed the loop
-        blame = tuple(e for e in in_cycle if e not in spec.declared) or in_cycle
+        blame = tuple(e for e in in_cycle
+                      if e not in spec.declared and e not in spec.tolerated) or in_cycle
         res.append(_c(spec, "CYCLE", ("CYCLE",) + tuple(sorted(members)), blame))
     return res
 

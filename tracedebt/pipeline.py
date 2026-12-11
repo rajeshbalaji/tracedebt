@@ -22,6 +22,8 @@ class Result:
     last_graph: graph_mod.WindowGraph = None
     coverage: Dict[str, Dict[str, float]] = field(default_factory=dict)
     inferred_edges: List[Tuple[str, str]] = field(default_factory=list)
+    # tolerated edge -> {"windows": seen in, "of": windows fed, "last_seen", "share"}
+    tolerated: Dict[Tuple[str, str], Dict[str, object]] = field(default_factory=dict)
 
     def active(self) -> List[Finding]:
         return sorted(self.tracker.active(), key=lambda f: (-f.severity, f.key))
@@ -69,6 +71,17 @@ class Analyzer:
         self.result.tracker.update(g, cands)
         self.result.debt.append(snapshot(g, self.result.tracker.active()))
         self.result.last_graph = g
+        for e in self.spec.tolerated:
+            t = self.result.tolerated.setdefault(e, {"windows": 0, "of": 0,
+                                                     "last_seen": None, "share": 0.0})
+            t["of"] += 1
+            st = g.edges.get(e)
+            if st is not None and st.traces >= self.min_traces:
+                t["windows"] += 1
+                t["last_seen"] = label
+                t["share"] = st.traces / max(g.n_traces, 1)
+            else:
+                t["share"] = 0.0
         self._graphs = (self._graphs + [g])[-8:]
         if not self.keep:
             g.trace_edges = []

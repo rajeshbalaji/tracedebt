@@ -31,6 +31,9 @@ def to_json(res: Result) -> Dict:
         "indicators": [asdict(d) for d in res.debt],
         "stale_declarations": [list(e) for e in res.stale],
         "inferred_edges": [list(e) for e in res.inferred_edges],
+        "tolerated": [{"edge": list(e), "windows_seen": v["windows"], "windows": v["of"],
+                       "last_seen": v["last_seen"], "trace_share": round(v["share"], 4)}
+                      for e, v in sorted(res.tolerated.items())],
         "coverage": {s: {"traces_per_window": v["traces_per_window"],
                          "p_min": round(v["p_min"], 5)} for s, v in sorted(res.coverage.items())},
     }
@@ -70,6 +73,16 @@ def to_markdown(res: Result) -> str:
         for f in res_f:
             lines.append(f"- {f.rule} {', '.join(f'{a} → {b}' for a, b in f.edges)} "
                          f"(confirmed {f.confirmed_at}, gone {f.resolved_at})")
+    if res.tolerated:
+        lines += ["", "## Tolerated dependencies", "",
+                  "Accepted for now and listed under `tolerated` in the spec: no findings, not in "
+                  "the indicators, never fail the CI gate. Remove an entry once it stops appearing.",
+                  "", "| Edge | Seen in | Last seen | Traces hit (last window) |",
+                  "|---|---:|---|---:|"]
+        for (a, b), v in sorted(res.tolerated.items()):
+            last = v["last_seen"] or "not seen"
+            lines.append(f"| {a} → {b} | {v['windows']}/{v['of']} windows | {last} | "
+                         f"{v['share']*100:.1f}% |")
     if res.stale:
         lines += ["", "## Declared but not observed recently", ""]
         lines += [f"- {a} → {b}" for a, b in res.stale]
@@ -94,7 +107,8 @@ def to_markdown(res: Result) -> str:
         lines += ["", "## Triage", "",
                   "Each finding usually ends in one of three ways: (1) a genuine violation, "
                   "fixed by a code change; (2) an intended dependency the spec has not caught up "
-                  "with, fixed by declaring it; (3) unclear, for example a fallback path or a "
+                  "with, fixed by declaring it (or, if it is accepted for now but should go, by "
+                  "listing it under `tolerated`); (3) unclear, for example a fallback path or a "
                   "batch job, which needs someone to look at the evidence trace before deciding. "
                   "Use `ignore` only for infrastructure traffic, not to silence (3).", "",
                   "To see the request behind a finding: `tracedebt trace <evidence id> "

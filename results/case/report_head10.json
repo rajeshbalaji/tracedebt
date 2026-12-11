@@ -393,6 +393,7 @@
       "shippingservice"
     ]
   ],
+  "tolerated": [],
   "coverage": {
     "cartservice": {
       "traces_per_window": 61.0,

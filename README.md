@@ -50,6 +50,14 @@ turns producer/consumer spans into `publishes`/`subscribes`. Review notes
 (shared datastores, occasional calls) are written at the top of the file.
 Bounded contexts are left for you to add.
 
+What to expect, from the Online Boutique case study: with the aliases and ignore
+patterns in place (10 and 2 entries, written after one look at the telemetry),
+the draft had all 14 dependencies and the datastore owner right. Turning it into
+the hand-written spec took 16 edits: six services re-layered (hop distance puts
+everything the entry point calls directly one layer too high, and a service with
+broken trace propagation looks like an entry point), nine context assignments,
+and `allow_layer_skip: true`.
+
 ## Specification
 
 ```yaml
@@ -71,6 +79,8 @@ topics:                      # optional; defaults to the single publisher
   order-events: {owner: order}
 severity:                    # optional overrides of the defaults below
   UNDECLARED: 1
+tolerated:                   # accepted for now, meant to go (see below)
+  reporting: [db:order-db]
 ignore:
   services: [mesh-probe]
   operations: [/health]
@@ -144,11 +154,18 @@ Options: `--k`, `--m` (persistence, default 3 of 4), `--close-after`
   `--path` keeps only the call path to the marked spans. Spans are gathered from
   every file given, because a request still running when a window closes is split
   between two files.
-- **Triage.** A finding usually ends one of three ways: a genuine violation
+- **Triage.** A finding usually ends one of four ways: a genuine violation
   (change the code), an intended dependency the spec has not caught up with
-  (declare it), or something unclear such as a fallback path or batch job
-  (look at the evidence trace before deciding). Keep `ignore` for
+  (declare it), a dependency accepted for now that should eventually go
+  (list it under `tolerated`), or something unclear such as a fallback path or
+  batch job (look at the evidence trace before deciding). Keep `ignore` for
   infrastructure traffic.
+- **Tolerated dependencies.** An edge under `tolerated` raises no finding, is
+  left out of the indicators and never fails `--fail-on`, but every report lists
+  it with the number of windows it appeared in, the last one, and its share of
+  traces. When it stops appearing, remove the entry. On the case study,
+  tolerating the recommendationservice -> redis-cart read instead of reverting it
+  gives "seen in 18/30 windows, last seen w23" and 0% after the revert.
 
 ## Choosing a window
 
@@ -191,6 +208,10 @@ Analysis runs at roughly 0.45 million spans per second on one core; with
 decompression and JSON parsing the end-to-end rate is about 70k spans per
 second. Cut very large windows into several files if memory matters, keeping
 in mind that persistence counts files.
+
+## Citing
+
+See `CITATION.cff`. Each tagged release is archived on Zenodo.
 
 ## Reproducing the paper
 

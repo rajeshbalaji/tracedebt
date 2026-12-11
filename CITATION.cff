@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use TraceDebt, please cite the SANER 2027 tool demonstration paper."
+title: "TraceDebt"
+abstract: "Runtime-guided detection of architectural drift in evolving microservices, from distributed traces."
+type: software
+version: 0.3.0
+license: MIT
+repository-code: "https://github.com/rajeshbalaji/tracedebt"
+authors:
+  - family-names: Balaji
+    given-names: Rajesh
+    orcid: "https://orcid.org/0009-0008-9481-5687"
+preferred-citation:
+  type: conference-paper
+  title: "TraceDebt: Runtime-Guided Detection of Architectural Drift in Evolving Microservices"
+  authors:
+    - family-names: Balaji
+      given-names: Rajesh
+      orcid: "https://orcid.org/0009-0008-9481-5687"
+  collection-title: "Proceedings of the IEEE International Conference on Software Analysis, Evolution and Reengineering (SANER 2027), Tool Demo Track"
+  year: 2027

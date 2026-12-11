@@ -46,6 +46,9 @@ class Spec:
     topics: Dict[str, Optional[str]] = field(default_factory=dict)  # topic -> owner
     severity: Dict[str, int] = field(default_factory=dict)         # rule overrides
     aliases: Dict[str, str] = field(default_factory=dict)          # raw -> canonical
+    # accepted for now but meant to go: no findings, never fail the CI gate,
+    # listed in every report with how often they still occur
+    tolerated: Set[Tuple[str, str]] = field(default_factory=set)
 
     # ------------------------------------------------------------------
     def canon(self, raw: Optional[str]) -> Optional[str]:
@@ -143,6 +146,10 @@ class Spec:
         for t, ps in pubs.items():
             if topics.get(t) is None:
                 topics[t] = ps[0] if len(ps) == 1 else None
+        tolerated: Set[Tuple[str, str]] = set()
+        for caller, callees in (d.get("tolerated") or {}).items():
+            for callee in callees or []:
+                tolerated.add((caller, callee))
         ign = d.get("ignore") or {}
         return Spec(
             system=d.get("system", "system"),
@@ -156,6 +163,7 @@ class Spec:
             topics=topics,
             severity={k: int(v) for k, v in (d.get("severity") or {}).items()},
             aliases={str(k): str(v) for k, v in (d.get("aliases") or {}).items()},
+            tolerated=tolerated,
         )
 
     @staticmethod
@@ -185,6 +193,14 @@ class Spec:
                if self.topics else {}),
             **({"severity": dict(self.severity)} if self.severity else {}),
             **({"aliases": dict(sorted(self.aliases.items()))} if self.aliases else {}),
+            **({"tolerated": _group(self.tolerated)} if self.tolerated else {}),
             "ignore": {"services": sorted(self.ignore_services),
                        "operations": sorted(self.ignore_operations)},
         }
+
+
+def _group(edges) -> Dict[str, List[str]]:
+    out: Dict[str, List[str]] = {}
+    for a, b in sorted(edges):
+        out.setdefault(a, []).append(b)
+    return out

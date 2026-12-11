@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tracedebt"
-version = "0.2.0"
+version = "0.3.0"
 description = "Runtime-guided detection of architectural drift in microservices, from distributed traces"
 readme = "README.md"
 license = {text = "MIT"}

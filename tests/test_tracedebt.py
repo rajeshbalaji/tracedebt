@@ -8,6 +8,7 @@ import unittest
 from tracedebt.graph import build
 from tracedebt.ingest import Span, from_jaeger, from_otlp, load_file
 from tracedebt.pipeline import Analyzer
+from tracedebt.report import to_markdown
 from tracedebt.rules import check
 from tracedebt.spec import Spec
 from tracedebt.tracker import Tracker
@@ -329,6 +330,47 @@ class EvidenceTrace(unittest.TestCase):
             self.assertIn("FOREIGN_DATA", marked[0])
             self.assertIn("web -> db:stock", marked[0])
             self.assertEqual(find("nope", paths), (None, []))
+
+
+class Tolerated(unittest.TestCase):
+    """An accepted-but-unwanted dependency: no finding, still reported with its share."""
+
+    def _spec(self, tolerated):
+        d = {"layers": ["edge", "api", "domain", "data"],
+             "services": {"gw": {"layer": "edge"}, "web": {"layer": "api"},
+                          "order": {"layer": "domain", "context": "sales", "owns": ["orders"]},
+                          "report": {"layer": "domain", "context": "analytics"}},
+             "dependencies": {"gw": ["web"], "web": ["order", "report"]},
+             "tolerated": tolerated}
+        return Spec.from_dict(d)
+
+    def _feed(self, spec, n=6, present=range(6)):
+        an = Analyzer(spec)
+        for i in range(n):
+            tr = [trace(f"{i}a", "gw", "web", "order")]
+            if i in present:
+                tr.append(trace(f"{i}r", "gw", "web", "report", db=("report", "orders")))
+            an.feed(f"w{i}", tr)
+        return an.finish()
+
+    def test_foreign_read_is_a_finding_unless_tolerated(self):
+        plain = self._feed(self._spec({}))
+        self.assertEqual([f.rule for f in plain.active()], ["FOREIGN_DATA"])
+        tol = self._feed(self._spec({"report": ["db:orders"]}))
+        self.assertEqual(tol.active(), [])
+        v = tol.tolerated[("report", "db:orders")]
+        self.assertEqual((v["windows"], v["of"], v["last_seen"]), (6, 6, "w5"))
+        self.assertGreater(v["share"], 0)
+        self.assertIn("Tolerated dependencies", to_markdown(tol))
+
+    def test_tolerated_edge_that_disappears_shows_as_not_seen(self):
+        res = self._feed(self._spec({"report": ["db:orders"]}), present=range(3))
+        v = res.tolerated[("report", "db:orders")]
+        self.assertEqual((v["windows"], v["last_seen"], v["share"]), (3, "w2", 0.0))
+
+    def test_round_trip(self):
+        sp = self._spec({"report": ["db:orders"]})
+        self.assertEqual(Spec.from_dict(sp.to_dict()).tolerated, {("report", "db:orders")})
 
 
 class CommandLine(unittest.TestCase):
